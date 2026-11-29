@@ -1,0 +1,7 @@
+# pihole-k3s chart values (chart >= 0.2.0).
+# Adoption: keep existingSecret unset -> Pi-hole keeps the password already stored in its PVC
+# (pihole.toml). Once adopted, create the pihole-web secret (see README) and uncomment:
+# webPassword:
+#   existingSecret: pihole-web
+#   key: password
+{}

@@ -1,0 +1,21 @@
+# App-of-apps. Applied once by hand after the ArgoCD Helm install:
+#   kubectl apply -f bootstrap/root-app.yaml
+# Everything else is created from apps/.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Hentouane/hentouane-k3s-homelab-gitops.git
+    targetRevision: main
+    path: apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

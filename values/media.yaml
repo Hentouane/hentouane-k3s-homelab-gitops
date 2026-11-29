@@ -1,0 +1,3 @@
+# k3s-media-station chart values (chart defaults are the source of truth today).
+# The openvpn Secret is a manual prerequisite (see README); the chart only references it.
+{}

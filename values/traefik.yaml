@@ -1,0 +1,5 @@
+# traefik/traefik chart values.
+# Intentionally empty for the adoption sync: the live release uses chart defaults,
+# so an empty file keeps `argocd app diff` empty. Tune only after adoption, e.g.:
+# affinity: (keep off rpi3), resources:, logs.access.enabled: true
+{}

@@ -1,0 +1,32 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pihole
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: homelab
+  sources:
+    - repoURL: https://hentouane.github.io/helm-pihole-k3s
+      chart: pihole-k3s
+      targetRevision: 0.2.0  # 0.1.1 on gh-pages predates the nginx->traefik change; do not use
+      helm:
+        releaseName: pihole
+        valueFiles:
+          - $values/values/pihole.yaml
+    - repoURL: https://github.com/Hentouane/hentouane-k3s-homelab-gitops.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: pihole
+  syncPolicy:
+    # Adoption: first sync is manual (check `argocd app diff` is empty), then
+    # uncomment automated below.
+    # automated:
+    #   prune: true
+    #   selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

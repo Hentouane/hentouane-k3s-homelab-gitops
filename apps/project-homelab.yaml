@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: homelab
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  description: Homelab workloads
+  sourceRepos:
+    - https://github.com/Hentouane/hentouane-k3s-homelab-gitops.git
+    - https://argoproj.github.io/argo-helm
+    - https://traefik.github.io/charts
+    - https://hentouane.github.io/helm-pihole-k3s
+    - https://github.com/Hentouane/helm-k3s-media-server.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"

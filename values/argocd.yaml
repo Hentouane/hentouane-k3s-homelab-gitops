@@ -1,0 +1,64 @@
+# argo/argo-cd chart values, tuned for a small, non-critical homelab cluster.
+# Bootstrap: helm install argocd argo/argo-cd --version 10.20.0 -n argocd --create-namespace -f values/argocd.yaml
+# Afterwards ArgoCD manages itself through apps/argocd.yaml (same chart + this file).
+
+global:
+  domain: argocd.radi
+  # Keep every ArgoCD component off rpi3 (1 GB RAM).
+  affinity:
+    podAntiAffinity: none
+    nodeAffinity:
+      type: hard
+      matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: NotIn
+          values: [rpi3]
+
+configs:
+  params:
+    server.insecure: true                  # TLS is not terminated by ArgoCD (plain HTTP on the LAN)
+    controller.status.processors: 5        # defaults (50/25) are sized for hundreds of apps
+    controller.operation.processors: 2
+    reposerver.parallelism.limit: 1        # one helm render at a time: keeps repo-server memory low
+  cm:
+    admin.enabled: true
+    # No webhook can reach the LAN from GitHub, so ArgoCD polls git. 5 min is plenty.
+    timeout.reconciliation: 300s
+    timeout.reconciliation.jitter: 60s
+
+# No SSO configured -> dex does nothing (it was the largest ArgoCD pod).
+dex:
+  enabled: false
+
+# No notification triggers/services configured.
+notifications:
+  enabled: false
+
+controller:
+  resources:
+    requests: {cpu: 50m, memory: 256Mi}
+    limits: {memory: 512Mi}
+
+repoServer:
+  resources:
+    requests: {cpu: 20m, memory: 128Mi}
+    limits: {memory: 256Mi}
+
+server:
+  resources:
+    requests: {cpu: 20m, memory: 64Mi}
+    limits: {memory: 192Mi}
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    # CLI over this ingress needs --grpc-web (plain HTTP/1.1 through traefik).
+
+applicationSet:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 128Mi}
+
+redis:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 64Mi}

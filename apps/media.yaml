@@ -1,0 +1,32 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: media
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: homelab
+  sources:
+    - repoURL: https://github.com/Hentouane/helm-k3s-media-server.git
+      path: .
+      targetRevision: main
+      helm:
+        releaseName: media
+        valueFiles:
+          - $values/values/media.yaml
+    - repoURL: https://github.com/Hentouane/hentouane-k3s-homelab-gitops.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: media
+  syncPolicy:
+    # Adoption: first sync is manual (check `argocd app diff` is empty), then
+    # uncomment automated below.
+    # automated:
+    #   prune: true
+    #   selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

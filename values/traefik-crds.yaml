@@ -1,0 +1,5 @@
+# traefik/traefik-crds chart values. Keep the CRD set aligned with the traefik chart version
+# (traefik 39.0.0 <-> traefik-crds 1.14.0). Gateway API CRDs are owned by k3s (gateway-api-crd).
+traefik: true
+gatewayAPI: false
+hub: false
