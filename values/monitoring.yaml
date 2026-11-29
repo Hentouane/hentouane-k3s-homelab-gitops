@@ -1,0 +1,164 @@
+# prometheus-community/kube-prometheus-stack chart values.
+# Goal: insight (metrics + dashboards), no alerting, small footprint.
+# The grafana-admin Secret is a manual prerequisite (see README).
+
+# --- Placement ---------------------------------------------------------------
+# Same rule as ArgoCD: keep everything off rpi3 (1 GB RAM), except node-exporter,
+# which must run on every node. Prometheus prefers microcpu so its TSDB lands on
+# that disk instead of an SD card (local-path pins the PV to the first node used).
+x-avoid-rpi3: &avoid-rpi3
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: NotIn
+              values: [rpi3]
+
+# --- Alerting: off -----------------------------------------------------------
+alertmanager:
+  enabled: false
+
+# Keep the recording rules (the bundled dashboards query them), drop the alert-only
+# groups: with no Alertmanager they would only burn CPU.
+defaultRules:
+  create: true
+  rules:
+    alertmanager: false
+    configReloaders: false
+    etcd: false
+    general: false
+    kubeApiserverBurnrate: false
+    kubeApiserverSlos: false
+    kubeControllerManager: false
+    kubeProxy: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubernetesApps: false
+    kubernetesResources: false
+    kubernetesStorage: false
+    kubernetesSystem: false
+    kubeStateMetrics: false
+    network: false
+    nodeExporterAlerting: false
+    prometheus: false
+    prometheusOperator: false
+    windows: false
+
+# --- Scrape targets ------------------------------------------------------------
+# k3s runs controller-manager, scheduler, kube-proxy and etcd inside the k3s process,
+# bound to localhost: these targets would be down (or duplicate the apiserver's metrics).
+kubeControllerManager: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeProxy: {enabled: false}
+kubeEtcd: {enabled: false}
+# Kept: kubeApiServer, kubelet (+cAdvisor), coreDns, kube-state-metrics, node-exporter.
+
+windowsMonitoring:
+  enabled: false
+
+# --- Operator ------------------------------------------------------------------
+prometheusOperator:
+  # The webhook's caBundle is patched in-cluster, which keeps ArgoCD permanently
+  # OutOfSync. Not worth it for a homelab; TLS has to go with it.
+  admissionWebhooks:
+    enabled: false
+  tls:
+    enabled: false
+  affinity: *avoid-rpi3
+  resources:
+    requests: {cpu: 10m, memory: 48Mi}
+    limits: {memory: 128Mi}
+  prometheusConfigReloader:
+    resources:
+      requests: {cpu: 5m, memory: 16Mi}
+      limits: {memory: 32Mi}
+
+# --- Prometheus ------------------------------------------------------------------
+prometheus:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts: [prometheus.radi]
+    paths: [/]
+  prometheusSpec:
+    scrapeInterval: 60s
+    evaluationInterval: 60s
+    retention: 15d
+    retentionSize: 8GB
+    # Discover ServiceMonitors/PodMonitors/rules from any namespace, without requiring
+    # the `release: monitoring` label.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: NotIn
+                  values: [rpi3]
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: In
+                  values: [microcpu]
+    resources:
+      requests: {cpu: 100m, memory: 512Mi}
+      limits: {memory: 1536Mi}
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests: {storage: 10Gi}
+
+# --- Grafana -----------------------------------------------------------------------
+grafana:
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts: [grafana.radi]
+  persistence:
+    enabled: true
+    storageClassName: local-path
+    size: 1Gi
+  # RWO volume holding a SQLite DB: never run two Grafana pods on it at once.
+  deploymentStrategy:
+    type: Recreate
+  affinity: *avoid-rpi3
+  resources:
+    requests: {cpu: 20m, memory: 128Mi}
+    limits: {memory: 384Mi}
+  # helm test pod: not useful under ArgoCD.
+  testFramework:
+    enabled: false
+  sidecar:
+    dashboards:
+      # Any ConfigMap labelled grafana_dashboard=1, in any namespace, becomes a dashboard.
+      searchNamespace: ALL
+    resources:
+      requests: {cpu: 5m, memory: 48Mi}
+      limits: {memory: 128Mi}
+
+# --- Exporters -----------------------------------------------------------------------
+kube-state-metrics:
+  affinity: *avoid-rpi3
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 128Mi}
+
+prometheus-node-exporter:
+  # DaemonSet on every node, rpi3 included: keep it small.
+  resources:
+    requests: {cpu: 10m, memory: 16Mi}
+    limits: {memory: 48Mi}
