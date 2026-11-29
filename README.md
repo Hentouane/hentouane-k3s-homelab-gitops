@@ -8,6 +8,7 @@ Source of truth for what runs on the k3s homelab cluster. ArgoCD watches this re
 | `argocd` | `argo/argo-cd` (ArgoCD manages itself) | argocd | -2 |
 | `traefik-crds` | `traefik/traefik-crds` | (cluster) | -1 |
 | `traefik` | `traefik/traefik` | traefik | 0 |
+| `monitoring` | `prometheus-community/kube-prometheus-stack` | monitoring | 0 |
 | `pihole` | git [helm-pihole-k3s](https://github.com/Hentouane/helm-pihole-k3s) `charts/pihole` | pihole | 1 |
 | `media` | git [helm-k3s-media-server](https://github.com/Hentouane/helm-k3s-media-server) | media | 1 |
 
@@ -42,9 +43,24 @@ kubectl -n media create secret generic openvpn \
 # pihole: web UI / API password (referenced via values/pihole.yaml -> webPassword.existingSecret)
 kubectl create namespace pihole
 kubectl -n pihole create secret generic pihole-web --from-literal=password='<PASSWORD>'
+
+# monitoring: Grafana admin login (referenced via values/monitoring.yaml -> grafana.admin.existingSecret)
+kubectl create namespace monitoring
+kubectl -n monitoring create secret generic grafana-admin \
+  --from-literal=admin-user=admin --from-literal=admin-password='<PASSWORD>'
 ```
 
 ArgoCD never creates or deletes these: they aren't rendered by any chart.
+
+## Monitoring
+- Grafana: http://grafana.radi (bundled Kubernetes/node dashboards). Prometheus UI: http://prometheus.radi.
+  Both need a Pi-hole local DNS record pointing at traefik, like `argocd.radi`.
+- No alerting: Alertmanager and the alert-only rule groups are disabled; recording rules stay
+  because the bundled dashboards use them.
+- Scrape something new: add a `ServiceMonitor`/`PodMonitor` in any namespace (no `release` label needed).
+- Add a dashboard: a ConfigMap labelled `grafana_dashboard: "1"` in any namespace, holding the dashboard JSON.
+- k3s embeds controller-manager, scheduler, kube-proxy and etcd and binds them to localhost, so those
+  targets are disabled.
 
 ## Bootstrap (new or rebuilt cluster)
 ```bash
