@@ -8,9 +8,9 @@ metadata:
 spec:
   project: homelab
   sources:
-    - repoURL: https://hentouane.github.io/helm-pihole-k3s
-      chart: pihole-k3s
-      targetRevision: 0.2.0  # 0.1.1 on gh-pages predates the nginx->traefik change; do not use
+    - repoURL: https://github.com/Hentouane/helm-pihole-k3s.git
+      path: charts/pihole
+      targetRevision: main
       helm:
         releaseName: pihole
         valueFiles:

@@ -8,7 +8,7 @@ Source of truth for what runs on the k3s homelab cluster. ArgoCD watches this re
 | `argocd` | `argo/argo-cd` (ArgoCD manages itself) | argocd | -2 |
 | `traefik-crds` | `traefik/traefik-crds` | (cluster) | -1 |
 | `traefik` | `traefik/traefik` | traefik | 0 |
-| `pihole` | `pihole-k3s` ([helm-pihole-k3s](https://github.com/Hentouane/helm-pihole-k3s)) | pihole | 1 |
+| `pihole` | git [helm-pihole-k3s](https://github.com/Hentouane/helm-pihole-k3s) `charts/pihole` | pihole | 1 |
 | `media` | git [helm-k3s-media-server](https://github.com/Hentouane/helm-k3s-media-server) | media | 1 |
 
 Not managed here (owned by k3s): coredns, metrics-server, local-path-provisioner,
@@ -66,7 +66,7 @@ unless noted.
    - Make sure LAN clients have a fallback DNS besides pihole.
    - Check `/etc/rancher/k3s/config.yaml` on rpi4 disables the bundled traefik (`disable: [traefik]`).
 1. **Merge and release the chart changes**
-   - helm-pihole-k3s `feature/argocd` → `main`. chart-releaser publishes `pihole-k3s-0.2.0`.
+   - helm-pihole-k3s `feature/argocd` → `main` (chart 0.2.0, read by ArgoCD straight from git; the stale gh-pages Helm repo is no longer used).
    - helm-k3s-media-server `feature/argocd` → `main`. This changes the media chart in place (digest-pinned images, PV/PVC protected).
 2. **Reinstall ArgoCD.** The old one was a raw `install.yaml` v3.3.2 with 0 Applications, so nothing is lost:
    ```bash
