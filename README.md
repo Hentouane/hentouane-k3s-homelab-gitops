@@ -9,6 +9,7 @@ Source of truth for what runs on the k3s homelab cluster. ArgoCD watches this re
 | `traefik-crds` | `traefik/traefik-crds` | (cluster) | -1 |
 | `traefik` | `traefik/traefik` | traefik | 0 |
 | `monitoring` | `prometheus-community/kube-prometheus-stack` | monitoring | 0 |
+| `dashboards` | kustomize `dashboards/` (this repo) | monitoring | 1 |
 | `pihole` | git [helm-pihole-k3s](https://github.com/Hentouane/helm-pihole-k3s) `charts/pihole` | pihole | 1 |
 | `media` | git [helm-k3s-media-server](https://github.com/Hentouane/helm-k3s-media-server) | media | 1 |
 
@@ -58,7 +59,12 @@ ArgoCD never creates or deletes these: they aren't rendered by any chart.
 - No alerting: Alertmanager and the alert-only rule groups are disabled; recording rules stay
   because the bundled dashboards use them.
 - Scrape something new: add a `ServiceMonitor`/`PodMonitor` in any namespace (no `release` label needed).
-- Add a dashboard: a ConfigMap labelled `grafana_dashboard: "1"` in any namespace, holding the dashboard JSON.
+- Dashboards as code live in `dashboards/` (folder *Homelab* in Grafana):
+  - `homelab-overview.json`: nodes (CPU, memory, temperature, disk, network), namespaces, pods near
+    their memory limit, restarts with their reason.
+  - `traefik.json`: Traefik's official Kubernetes dashboard (vendored, fed by traefik's ServiceMonitor).
+  - Add one: drop the JSON in `dashboards/` and add a `configMapGenerator` entry in its `kustomization.yaml`.
+    Dashboards edited in the Grafana UI can't be saved over provisioned ones: *Export -> JSON*, commit it here.
 - k3s embeds controller-manager, scheduler, kube-proxy and etcd and binds them to localhost, so those
   targets are disabled.
 

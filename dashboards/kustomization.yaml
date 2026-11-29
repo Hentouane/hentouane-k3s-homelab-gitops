@@ -1,0 +1,24 @@
+# Grafana dashboards as code. Each JSON file becomes a ConfigMap labelled grafana_dashboard=1;
+# Grafana's sidecar (values/monitoring.yaml) loads it into the folder named by grafana_folder.
+# To add a dashboard: drop the JSON here and list it under a generator's `files`.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+
+generatorOptions:
+  # Stable names: the sidecar reloads on content change, no hash suffix needed.
+  disableNameSuffixHash: true
+  labels:
+    grafana_dashboard: "1"
+
+configMapGenerator:
+  - name: dashboard-homelab-overview
+    files: [homelab-overview.json]
+    options:
+      annotations:
+        grafana_folder: Homelab
+  - name: dashboard-traefik
+    files: [traefik.json]
+    options:
+      annotations:
+        grafana_folder: Homelab
