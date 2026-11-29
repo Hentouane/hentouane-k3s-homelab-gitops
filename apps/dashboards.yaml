@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dashboards
+  namespace: argocd
+  annotations:
+    # After monitoring (wave 0): the monitoring namespace and Grafana's sidecar exist.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: homelab
+  source:
+    repoURL: https://github.com/Hentouane/hentouane-k3s-homelab-gitops.git
+    targetRevision: main
+    path: dashboards
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # Dashboard JSON can exceed the 256 KB last-applied annotation of client-side apply.
+      - ServerSideApply=true

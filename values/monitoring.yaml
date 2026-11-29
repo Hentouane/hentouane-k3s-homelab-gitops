@@ -144,8 +144,16 @@ grafana:
     enabled: false
   sidecar:
     dashboards:
-      # Any ConfigMap labelled grafana_dashboard=1, in any namespace, becomes a dashboard.
+      # Any ConfigMap labelled grafana_dashboard=1, in any namespace, becomes a dashboard
+      # (see dashboards/). Its grafana_folder annotation picks the Grafana folder.
       searchNamespace: ALL
+      folderAnnotation: grafana_folder
+      provider:
+        foldersFromFilesStructure: true
+    datasources:
+      # Alertmanager is disabled: don't provision a datasource pointing at nothing.
+      alertmanager:
+        enabled: false
     resources:
       requests: {cpu: 5m, memory: 48Mi}
       limits: {memory: 128Mi}
