@@ -23,7 +23,10 @@ values/                   # Helm values per app ($values/values/<app>.yaml)
 ## Day-to-day
 - Change something: edit `values/<app>.yaml` or bump `targetRevision` in `apps/<app>.yaml`, push to `main`.
   ArgoCD polls every ~5 min (or hit *Refresh* in the UI).
-- UI: http://argocd.radi. CLI: `argocd login argocd.radi --grpc-web`.
+- UI: http://argocd.radi. CLI: `argocd login argocd.radi --grpc-web --plaintext --skip-test-tls`
+  (without `--skip-test-tls` the CLI probes TLS, hits traefik's default cert and aborts).
+- No DNS for `.radi` (e.g. pihole down)? Use the CLI's own port-forward:
+  `argocd login pf --port-forward --port-forward-namespace argocd --plaintext --name argocd-pf`.
 - If traefik is down: `kubectl -n argocd port-forward svc/argocd-server 8080:80`.
 - Do **not** use `helm upgrade/uninstall` on these releases anymore. `helm list` won't show them.
 
@@ -48,16 +51,17 @@ ArgoCD never creates or deletes these: they aren't rendered by any chart.
 helm repo add argo https://argoproj.github.io/argo-helm
 helm install argocd argo/argo-cd --version 10.20.0 -n argocd --create-namespace -f values/argocd.yaml
 kubectl apply -f bootstrap/root-app.yaml
+# the argocd Application now owns the release; drop helm's record so nobody `helm upgrade`s it:
+kubectl -n argocd delete secret -l owner=helm,name=argocd
 # initial admin password, then change it and delete the bootstrap secret:
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
-argocd login argocd.radi --grpc-web && argocd account update-password
+argocd login argocd.radi --grpc-web --plaintext --skip-test-tls && argocd account update-password
 kubectl -n argocd delete secret argocd-initial-admin-secret
 ```
 Keep the `--version` here in sync with `apps/argocd.yaml`.
 
-## One-time migration from the hand-installed Helm releases (2026-11)
-Uptime isn't critical, but each step is designed to leave running pods untouched
-unless noted.
+## One-time migration from the hand-installed Helm releases (done 2026-11-29)
+Kept for reference. Backups taken at the time: `~/k3s-migration-backup-2026-11-29` on the admin workstation.
 
 0. **Backups / checks**
    - `sudo k3s etcd-snapshot save` on rpi4.
@@ -83,7 +87,9 @@ unless noted.
    ```
    Then uncomment `automated` in `apps/traefik-crds.yaml` and `apps/traefik.yaml`.
 4. **Pihole.** `argocd app diff pihole` should show only the PVC annotations, the pinned image
-   (one pod restart) and the dropped plaintext `WEBPASSWORD`. Then run `argocd app sync pihole`.
+   (one pod restart). Then run `argocd app sync pihole`. Server-side apply doesn't remove fields still owned by
+   helm's field manager, so the old plaintext `WEBPASSWORD` env had to be removed by hand with a
+   `kubectl patch --type=json` (op `remove`).
    Next, create the `pihole-web` secret, enable it in `values/pihole.yaml`, and turn on `automated`.
 5. **Media.** `argocd app diff media` should show the PV/PVC annotations and the pinned images
    (each pod restarts once). Then run `argocd app sync media` and turn on `automated`.
