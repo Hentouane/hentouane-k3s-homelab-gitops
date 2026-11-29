@@ -22,11 +22,9 @@ spec:
     server: https://kubernetes.default.svc
     namespace: media
   syncPolicy:
-    # Adoption: first sync is manual (check `argocd app diff` is empty), then
-    # uncomment automated below.
-    # automated:
-    #   prune: true
-    #   selfHeal: true
+    automated:
+      prune: true
+      selfHeal: true
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
