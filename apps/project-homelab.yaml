@@ -11,6 +11,7 @@ spec:
     - https://github.com/Hentouane/hentouane-k3s-homelab-gitops.git
     - https://argoproj.github.io/argo-helm
     - https://traefik.github.io/charts
+    - https://prometheus-community.github.io/helm-charts
     - https://github.com/Hentouane/helm-pihole-k3s.git
     - https://github.com/Hentouane/helm-k3s-media-server.git
   destinations:
