@@ -1,0 +1,22 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "labels": ["dependencies"],
+  "argocd": {
+    "managerFilePatterns": ["/^apps/.+\\.ya?ml$/"]
+  },
+  "packageRules": [
+    {
+      "description": "Keep the Traefik chart and its CRDs chart in a single PR",
+      "matchManagers": ["argocd"],
+      "matchPackageNames": ["traefik", "traefik-crds"],
+      "groupName": "traefik"
+    },
+    {
+      "description": "Label major Helm chart bumps so they get a closer review",
+      "matchManagers": ["argocd"],
+      "matchUpdateTypes": ["major"],
+      "addLabels": ["major"]
+    }
+  ]
+}
