@@ -10,7 +10,7 @@ spec:
   sources:
     - repoURL: https://traefik.github.io/charts
       chart: traefik-crds
-      targetRevision: 1.14.0
+      targetRevision: 1.18.0
       helm:
         releaseName: traefik-crds
         valueFiles:
